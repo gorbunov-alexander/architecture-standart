@@ -1,0 +1,36 @@
+@startuml
+!include <C4/C4_Container>
+
+Person(client, "Клиент", "Использует сайт и Интернет Банк")
+Person(manager, "Менеджер", "Управляет заявками")
+Person(operator, "Оператор", "Обзванивает клиентов")
+
+System_Boundary(c1, "Банк"){
+    Container(site, "Сайт", "PHP+React.js", "Публичная зона")
+    Container(ib, "Интернет-банк", ".NET", "Интернет-банк")
+    Container(deposit_api, "Сервис депозитов", ".NET", "Управление ставками и заведением заявок на депозиты")
+    Container(abc, "АБС", "Delphi", "Управление финансами")
+    ContainerDb(abc_db, "База АБС", "Oracle", "База данных для хранения данных о умных устройствах")
+    ContainerDb(deposit_db, "База сервиса депозитов", "MsSQL", "База данных для хранения данных о депозитах")
+}
+
+Container_Ext(call_service, "Сервис обратного звонка", "Java", "Обслуживание заявок")
+Container_Ext(sms_service, "Сервис уведомлений (SMS)", "Отправка смс клиентам")
+
+
+Rel(manager, deposit_api, "Управляет заявками и ставками")
+Rel(deposit_api, abc, "Получение информации о счетах пользователя, рассчет актуальных ставок", "JSON/HTTPS")
+Rel(deposit_api, sms_service, "Отправка sms кода для подтверждения заявки", "JSON/HTTPS")
+
+Rel(client, site, "Получает информацию о ставках, оставляет данные для обратной связи", "JSON/HTTPS")
+Rel(client, ib, "Получает информацию о ставках, оставляет заявку на депозит", "JSON/HTTPS")
+Rel(ib, deposit_api, "Отправляет заявку на депозит", "JSON/HTTPS")
+
+Rel(operator, call_service, "Получает и обрабатывает заявки на обратный звонок")
+Rel(site, call_service, "Отправляет заявку на обратный звонок", "JSON/HTTPS")
+Rel(deposit_api, ib, "Отправляет подтвержденную заявку", "JSON/HTTPS")
+Rel(deposit_api, deposit_db, "Сохраняет и получает данные", "SQL/tcp")
+Rel(ib, abc_db, "Сохраняет и получает данные", "SQL/tcp")
+Rel(abc, abc_db, "Сохраняет и получает данные", "SQL/tcp")
+Rel(abc, sms_service, "Отправляет уведомления клиентам", "JSON/HTTPS")
+@enduml

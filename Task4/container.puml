@@ -1,0 +1,34 @@
+@startuml
+
+!include <C4/C4_Container>
+
+Container(deposit, "Сервис депозитов (.NET)", ".NET", "Бизнес-логика ставок/депозитов")
+ContainerDb(db, "MsSQL", "RDBMS", "Ставки, версии, журналы выгрузок")
+Container(callBank, "Система колл-центра банка", "Web/desktop", "Интерфейс оператора")
+Container(scheduler, "Интеграционный модуль/планировщик", "Служба/консоль", "Генерация и отправка файлов")
+Container_Ext(callPartner, "Система партнёрского колл-центра", "External", "Импортирует файлы ставок")
+
+Container(deposit_api, "Rates API", "ASP.NET Controller", "GET /rates (актуальные), версионирование, фильтры, кэш")
+Container(bll_rates, "Rates Service", "C#", "Бизнес-правила, SLA актуальности, маппинг тарифов")
+Container(cache, "Caching Layer", "Redis/In-Memory", "Кэш справочников и публичных ставок")
+Container(logging, "Audit & Logging", "Serilog/ELK", "Логи API и выгрузок")
+Container(sched_gen, "File Generator", ".NET", "Формирует CSV/XLSX из snapshot ставок")
+Container(sched_encrypt, "PGP Sign/Encrypt", "GnuPG/Lib", "Шифрует/подписывает файл")
+Container(sched_sender, "Delivery & Retry", ".NET", "Отправка по каналу (SFTP/email), ретраи, отчётность")
+
+Rel(callBank, deposit_api, "GET /rates", "HTTPS/TLS; API-Key/OAuth2")
+Rel(deposit_api, bll_rates, "Получить актуальные ставки")
+Rel(bll_rates, cache, "Чтение/инвалидация", "in-proc/Redis")
+Rel(bll_rates, db, "Чтение", "ADO.NET")
+Rel(scheduler, sched_gen, "Плановый запуск (hourly/по событию)")
+Rel(sched_gen, db, "Чтение snapshot ставок")
+Rel(sched_gen, sched_encrypt, "Передача файла")
+Rel(sched_encrypt, sched_sender, "Зашифрованный пакет")
+Rel(sched_sender, callPartner, "Доставка файла + квитанции", "SFTP/email (защищённый)")
+Rel(deposit_api, logging, "Тех/аудит логи")
+Rel(scheduler, logging, "Тех/аудит логи")
+
+Lay_D(deposit_api, bll_rates)
+Lay_R(sched_gen, sched_encrypt)
+Lay_R(sched_encrypt, sched_sender)
+@enduml
