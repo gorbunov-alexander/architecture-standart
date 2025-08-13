@@ -1,0 +1,36 @@
+@startuml
+!include <C4/C4_Context>
+
+title C4 - Context: Доступ к депозитным ставкам для колл-центров (MVP)
+
+Person(customer, "Клиент банка", "Звонит, чтобы уточнить условия депозита")
+Person(agentBank, "Сотрудник колл-центра банка", "Консультирует клиентов")
+Person(agentPartner, "Сотрудник партнёрского КЦ", "Консультирует клиентов партнёра")
+
+System_Boundary(bank, "Банк «Стандарт»") {
+  System(ib, "Интернет-банк", "UI для авторизованных клиентов")
+  System(web, "Публичный сайт", "UI для неавторизованных посетителей")
+  System_Ext(abs, "АБС", "Оформление депозитов и статусы")
+  System(deposit, "Сервис депозитов (.NET)", "Источник «актуальных ставок», MsSQL")
+  System(callBank, "Система колл-центра банка", "Рабочее место оператора")
+  System(scheduler, "Интеграционный модуль/планировщик", "Генерация и отправка файлов ставок партнёрам")
+  System_Ext(sms, "СМС-шлюз", "OTP/уведомления")
+}
+
+System_Ext(callPartner, "Система партнёрского колл-центра", "Внешняя система; получает ставки из файлов")
+
+Rel(customer, agentBank, "Звонок")
+Rel(customer, agentPartner, "Звонок")
+
+Rel(agentBank, callBank, "Работает в", "intranet")
+Rel(agentPartner, callPartner, "Работает в", "internet")
+
+Rel(callBank, deposit, "Запрос актуальных ставок (read-only)", "HTTPS/TLS, JSON, API-Key/OAuth2")
+Rel(scheduler, callPartner, "Передача файлов со ставками (CSV/XLSX, PGP)", "Защищённый канал (напр., SFTP/email)")
+Rel(deposit, scheduler, "Источник данных для выгрузок", "внутренний API/DB")
+Rel(deposit, abs, "Операции по депозитам", "TLS")
+Rel(deposit, sms, "OTP/уведомления", "TLS")
+
+Lay_R(deposit, callPartner)
+Lay_D(deposit, callBank)
+@enduml
